@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CI/CD Engineering Academy</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">BUILD • TEST • SECURE • PROMOTE • DEPLOY • OBSERVE • RECOVER</p>
+      <h1>CI/CD Engineering Academy</h1>
+      <p class="subtitle">Java • Python • AI Agents • AWS • Azure • Google Cloud • Interview Prep</p>
+    </div>
+    <button id="quit" class="danger">Quit</button>
+  </header>
+  <main>
+    <aside>
+      <label>Learning track
+        <select id="track"></select>
+      </label>
+      <div class="track-note" id="track-note"></div>
+      <label>Group
+        <select id="group"></select>
+      </label>
+      <label>Search
+        <input id="search" type="search" placeholder="canary, OIDC, Maven, AI evals…">
+      </label>
+      <button id="clear-filters" class="wide">Clear search and all groups</button>
+      <div class="topic-list" id="topics"></div>
+      <div class="progress" id="progress"></div>
+    </aside>
+
+    <section class="lesson">
+      <div class="lesson-top">
+        <div>
+          <span class="pill" id="level"></span>
+          <span class="pill" id="track-pill"></span>
+          <span class="pill" id="topic-position"></span>
+        </div>
+        <nav>
+          <button id="previous">← Back</button>
+          <button id="next">Next →</button>
+        </nav>
+      </div>
+      <div class="empty-state" id="empty-state" hidden>
+        <h2>No matching topic in this view</h2>
+        <p>Select another group or clear the search to show CI/CD concepts, commands and interview answers.</p>
+        <button id="empty-clear" class="primary">Clear filters</button>
+      </div>
+      <div id="lesson-content">
+        <p class="track" id="group-title"></p>
+        <h2 id="title">Choose a topic</h2>
+        <div class="columns">
+          <article>
+            <h3 id="label-concept">Concept</h3>
+            <p id="concept"></p>
+          </article>
+          <article>
+            <h3 id="label-usage">How it is used</h3>
+            <p id="usage"></p>
+          </article>
+        </div>
+        <article class="caution">
+          <h3 id="label-caution">Production caution</h3>
+          <p id="caution"></p>
+        </article>
+        <article class="interview">
+          <h3 id="label-interview">Interview angle</h3>
+          <p id="interview"></p>
+        </article>
+        <div class="code-head">
+          <h3 id="label-example">Pipeline, CLI or IaC example</h3>
+          <div>
+            <button id="copy">Copy example</button>
+            <button id="copy-commands">Copy commands</button>
+            <button id="studied">Mark studied</button>
+          </div>
+        </div>
+        <pre><code id="example"></code></pre>
+        <pre class="command-block"><code id="commands"></code></pre>
+        <div class="review">
+          <label>Self-review confidence
+            <select id="rating">
+              <option value="1">1 - I need to study it</option>
+              <option value="2">2 - I know the basics</option>
+              <option value="3" selected>3 - I can explain it</option>
+              <option value="4">4 - I can design it</option>
+              <option value="5">5 - I can lead it and troubleshoot it</option>
+            </select>
+          </label>
+          <button id="record-review">Record self-review</button>
+        </div>
+        <a id="official-source" target="_blank" rel="noopener">Open official reference</a>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

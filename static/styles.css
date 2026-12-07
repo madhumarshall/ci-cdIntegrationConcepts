@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --panel: #0d1c2d;
+  --panel2: #14273c;
+  --line: #28435f;
+  --text: #edf4fb;
+  --muted: #98adc1;
+  --green: #58d6a5;
+  --blue: #6cb4ff;
+  --yellow: #f5c55e;
+  --red: #ff7f8e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: radial-gradient(circle at 85% 0, #16415c 0, var(--bg) 43%); font: 15px/1.55 system-ui, sans-serif; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 3vw; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); }
+.eyebrow { margin: 0 0 5px; color: var(--green); font-size: .72rem; letter-spacing: .14em; }
+.subtitle, .track { margin: 4px 0 0; color: var(--muted); }
+main { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: calc(100vh - 125px); }
+aside { padding: 20px; background: rgba(7, 17, 31, .84); border-right: 1px solid var(--line); }
+label { display: block; margin-bottom: 13px; color: var(--muted); font-size: .82rem; }
+select, input { width: 100%; margin-top: 5px; padding: 10px 11px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; }
+.track-note { margin-bottom: 14px; padding: 10px; border-left: 3px solid var(--green); color: var(--muted); background: rgba(20, 39, 60, .62); border-radius: 5px; font-size: .82rem; }
+.topic-list { max-height: 57vh; overflow: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.topic { width: 100%; margin: 3px 0; padding: 9px 10px; text-align: left; color: var(--text); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
+.topic:hover, .topic.active { color: #04120c; background: var(--green); }
+.progress { margin-top: 12px; color: var(--muted); font-size: .8rem; }
+.lesson { min-width: 0; padding: 25px 3vw 48px; }
+.lesson-top, .code-head, .review { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+nav { display: flex; gap: 8px; }
+button { padding: 8px 13px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+button:hover { border-color: var(--green); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { color: #04120c; background: var(--green); border-color: var(--green); font-weight: 700; }
+button.danger { color: var(--red); }
+button.wide { width: 100%; margin: -2px 0 12px; }
+.pill { display: inline-block; margin-right: 6px; padding: 3px 9px; color: var(--green); background: #123b31; border-radius: 999px; font-size: .74rem; text-transform: uppercase; }
+h2 { margin: 8px 0 17px; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+h3 { margin: 0 0 7px; color: var(--blue); }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+article { padding: 15px 18px; background: rgba(13, 28, 45, .86); border: 1px solid var(--line); border-radius: 10px; }
+.caution { margin-bottom: 14px; border-left: 4px solid var(--yellow); }
+.interview { margin-bottom: 18px; border-left: 4px solid var(--green); }
+pre { overflow: auto; margin: 10px 0; padding: 17px; color: #deebf8; background: #03101a; border: 1px solid var(--line); border-radius: 10px; font: 13px/1.6 ui-monospace, Consolas, monospace; }
+.command-block { color: var(--green); }
+.review { justify-content: flex-start; margin: 12px 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.review label { margin: 0; min-width: 300px; }
+#official-source { display: inline-block; color: var(--blue); }
+.empty-state { padding: 56px 28px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; background: rgba(13, 28, 45, .58); }
+.empty-state p { max-width: 620px; margin: 0 auto 18px; color: var(--muted); }
+#toast { position: fixed; right: 24px; bottom: 24px; padding: 10px 15px; color: #04120c; background: var(--green); border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.show { opacity: 1; }
+@media (max-width: 850px) {
+  main { grid-template-columns: 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  .topic-list { max-height: 220px; }
+  .columns { grid-template-columns: 1fr; }
+  .lesson-top, .code-head, .review { align-items: stretch; flex-direction: column; }
+}
