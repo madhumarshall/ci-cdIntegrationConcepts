@@ -70,6 +70,10 @@ function renderLesson() {
   byId("topic-position").textContent = `Topic ${state.index + 1} of ${state.topics.length}`;
   byId("group-title").textContent = topic.group;
   byId("title").textContent = topic.title;
+  byId("quick-what").textContent = firstSentence(topic.concept);
+  byId("quick-how").textContent = firstSentence(topic.usage);
+  byId("quick-where").textContent = `${state.tracks[topic.track].title} -> ${topic.group}`;
+  byId("quick-avoid").textContent = firstSentence(topic.caution);
   byId("concept").textContent = topic.concept;
   byId("usage").textContent = topic.usage;
   byId("caution").textContent = topic.caution;
@@ -97,6 +101,11 @@ function updateGroups() {
   state.group = "__all__";
   state.index = 0;
   byId("track-note").textContent = state.tracks[state.track].summary;
+}
+
+function firstSentence(text) {
+  const match = String(text).trim().match(/^(.+?[.!?])(?:\s|$)/);
+  return match ? match[1] : String(text).trim();
 }
 
 function clearFilters() {

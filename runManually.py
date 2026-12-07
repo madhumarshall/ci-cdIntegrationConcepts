@@ -7,6 +7,7 @@ import os
 import shutil
 import sys
 import textwrap
+import re
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,11 @@ def section(title: str, text: str, color: str = "cyan") -> None:
     paragraph(text)
 
 
+def first_sentence(text: str) -> str:
+    match = re.search(r"^(.+?[.!?])(?:\s|$)", text.strip())
+    return match.group(1) if match else text.strip()
+
+
 def menu(title: str, items: list[tuple[str, Any]], *, back: bool = True) -> Any:
     heading(title)
     for index, (label, _) in enumerate(items, 1):
@@ -96,6 +102,16 @@ class CicdApp:
     def lesson(self, topic: Topic) -> None:
         heading(topic.title)
         paragraph(f"{TRACKS[topic.track]['title']} | {topic.group} | {topic.level}", indent=0)
+        print()
+        print(paint("QUICK VIEW", "magenta", "bold"))
+        paragraph("WHAT: " + first_sentence(topic.concept), indent=4)
+        paragraph("WHY / HOW: " + first_sentence(topic.usage), indent=4)
+        paragraph(
+            "WHERE IT FITS: "
+            + f"{TRACKS[topic.track]['title']} -> {topic.group}",
+            indent=4,
+        )
+        paragraph("AVOID: " + first_sentence(topic.caution), indent=4)
         section("01  CONCEPT", topic.concept)
         section("02  HOW IT IS USED", topic.usage, "green")
         section("03  PRODUCTION CAUTION", topic.caution, "yellow")
@@ -127,29 +143,38 @@ class CicdApp:
 
     def topic_screen(self, topic: Topic) -> str:
         self.lesson(topic)
-        while True:
-            action = menu(
-                f"Actions: {topic.title}",
-                [
-                    ("Copy pipeline/example", "copy"),
-                    ("Copy commands only", "copy-commands"),
-                    ("Interview self-review", "review"),
-                    ("Mark studied", "studied"),
-                    ("Previous topic", PREVIOUS),
-                    ("Next topic", NEXT),
-                ],
+        print()
+        print(
+            paint(
+                "[C] Copy  [K] Commands  [R] Interview review  "
+                "[S] Studied  [P] Previous  [N] Next  [B] Back  [Q] Quit",
+                "bold",
             )
-            if action in {BACK, PREVIOUS, NEXT, QUIT}:
-                return action
-            if action == "copy":
+        )
+        while True:
+            try:
+                action = input(paint("Action [c/k/r/s/p/n/b/q]: ", "bold")).strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                return QUIT
+            if action == "q":
+                return QUIT
+            if action == "b":
+                return BACK
+            if action == "p":
+                return PREVIOUS
+            if action == "n":
+                return NEXT
+            if action == "c":
                 print(copy_text(topic.example)["message"])
-            elif action == "copy-commands":
+            elif action == "k":
                 print(copy_text("\n".join(topic.commands) or topic.example)["message"])
-            elif action == "review":
+            elif action == "r":
                 self.self_review(topic)
-            elif action == "studied":
+            elif action == "s":
                 self.progress.mark_studied(topic.track, topic.id)
                 print(paint("Progress recorded.", "green"))
+            else:
+                print("Use c, k, r, s, p, n, b or q.")
 
     def group_screen(self, track: str, group: str) -> str:
         topics = self.catalog.topics(track, group)

@@ -39,6 +39,8 @@ button.wide { width: 100%; margin: -2px 0 12px; }
 h2 { margin: 8px 0 17px; font-size: clamp(1.5rem, 3vw, 2.2rem); }
 h3 { margin: 0 0 7px; color: var(--blue); }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.quick-grid article { padding: 12px 14px; border-top: 3px solid var(--green); }
 article { padding: 15px 18px; background: rgba(13, 28, 45, .86); border: 1px solid var(--line); border-radius: 10px; }
 .caution { margin-bottom: 14px; border-left: 4px solid var(--yellow); }
 .interview { margin-bottom: 18px; border-left: 4px solid var(--green); }
@@ -56,5 +58,6 @@ pre { overflow: auto; margin: 10px 0; padding: 17px; color: #deebf8; background:
   aside { border-right: 0; border-bottom: 1px solid var(--line); }
   .topic-list { max-height: 220px; }
   .columns { grid-template-columns: 1fr; }
+  .quick-grid { grid-template-columns: 1fr 1fr; }
   .lesson-top, .code-head, .review { align-items: stretch; flex-direction: column; }
 }

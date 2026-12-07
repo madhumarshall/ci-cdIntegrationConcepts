@@ -102,6 +102,10 @@ class CicdAcademyTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(0, shown.returncode, shown.stderr)
+        self.assertIn("QUICK VIEW", shown.stdout)
+        self.assertIn("WHAT:", shown.stdout)
+        self.assertIn("WHY / HOW:", shown.stdout)
+        self.assertIn("WHERE IT FITS:", shown.stdout)
         self.assertIn("01  CONCEPT", shown.stdout)
         self.assertIn("04  INTERVIEW ANSWER / ANGLE", shown.stdout)
         self.assertIn("06  PIPELINE / CLI / IAC EXAMPLE", shown.stdout)
@@ -141,6 +145,13 @@ class CicdAcademyTests(unittest.TestCase):
             'id="empty-state"',
             (ROOT / "static" / "index.html").read_text(encoding="utf-8"),
         )
+        self.assertIn(
+            'id="quick-what"',
+            (ROOT / "static" / "index.html").read_text(encoding="utf-8"),
+        )
+        cli = (ROOT / "runManually.py").read_text(encoding="utf-8")
+        self.assertIn("Action [c/k/r/s/p/n/b/q]", cli)
+        self.assertNotIn('menu(\n                f"Actions:', cli)
 
 
 if __name__ == "__main__":
