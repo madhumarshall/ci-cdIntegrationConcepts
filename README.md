@@ -27,6 +27,12 @@ pipelines, cloud deployment and technical interview preparation.
 - **Docker and Kubernetes Integration**: Dockerfiles, multi-stage builds,
   Compose, BuildKit, images/digests, scanning/SBOM, Deployments, probes,
   ConfigMaps/Secrets, scaling/PDB, Ingress/Gateway, RBAC, Helm, Kustomize and GitOps
+- **Docker Deep Dive**: image/container/registry concepts, layers, CLI,
+  networking, volumes, health, security and multi-architecture publishing
+- **Kubernetes Deep Dive**: architecture, workloads, services, storage, config,
+  probes, scaling, scheduling, RBAC, GitOps and troubleshooting
+- **Real-Time Integration Labs**: local Compose/Kubernetes through registry,
+  secrets, database migration, GitOps, cloud deployment and rollback
 - **Java Microservices Cloud Automation**: end-to-end Maven/Gradle → Docker →
   registry → Kubernetes → AWS/Azure/GCP, migrations, messaging contracts,
   observability, canary and rollback
@@ -78,6 +84,9 @@ python C:\Agents\cicd\runManually.py --track interview --topic interview-what-is
 python C:\Agents\cicd\runManually.py --track interview --topic interview-how-would-you-design-a-canary --copy-commands
 python C:\Agents\cicd\runManually.py --track containers --list
 python C:\Agents\cicd\runManually.py --track java-cloud --list
+python C:\Agents\cicd\runManually.py --track docker --list
+python C:\Agents\cicd\runManually.py --track kubernetes --list
+python C:\Agents\cicd\runManually.py --track integration-labs --list
 python C:\Agents\cicd\runManually.py --progress
 ```
 

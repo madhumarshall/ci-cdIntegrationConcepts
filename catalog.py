@@ -87,6 +87,21 @@ TRACKS: dict[str, dict[str, str]] = {
         "summary": "Docker images, Compose, registries, Kubernetes manifests, Helm/Kustomize, workloads, probes, scaling, policy, networking and GitOps.",
         "source": "https://kubernetes.io/docs/concepts/",
     },
+    "docker": {
+        "title": "Docker Deep Dive",
+        "summary": "Why containers exist, image/container lifecycle, Docker engine, filesystems, networking, storage, security, Compose, registries and multi-service integration.",
+        "source": "https://docs.docker.com/get-started/docker-overview/",
+    },
+    "kubernetes": {
+        "title": "Kubernetes Deep Dive",
+        "summary": "Cluster architecture, Pods, workloads, services, storage, configuration, probes, scaling, scheduling, security, networking, observability and GitOps.",
+        "source": "https://kubernetes.io/docs/concepts/",
+    },
+    "integration-labs": {
+        "title": "Real-Time Container and Cloud Integration Labs",
+        "summary": "Step-by-step labs for one Java service, multiple Java/Python services, registries, CI, Kubernetes, EKS, AKS, GKE, secrets, rollback and incident response.",
+        "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
+    },
     "java-cloud": {
         "title": "Java Microservices Cloud Automation",
         "summary": "End-to-end Java microservice delivery from Maven/Gradle and Docker to registry, Kubernetes, AWS, Azure and Google Cloud.",
@@ -1550,6 +1565,453 @@ kubectl logs deploy/payments -n payments --since=10m""",
 
 
 add(
+    "docker", "Why Containers", "Why Docker and containers exist",
+    "Containers package an application and its user-space dependencies into isolated processes that share the host kernel.",
+    "Use containers when repeatable packaging, fast startup, immutable images and consistent dev/test/prod environments matter.",
+    "A container is not a VM, not a security boundary by itself and does not include a full guest kernel.",
+    """Without containers: works on laptop -> missing Java version/runtime/library in server
+With container: same image digest tested and deployed everywhere""",
+    "Interview answer: containers trade guest-kernel isolation for lightweight, image-based process packaging and operational consistency.",
+    level="fundamentals",
+)
+add(
+    "docker", "Docker Mental Model", "Image versus container versus registry",
+    "An image is an immutable filesystem/config template; a container is a running or stopped instance; a registry stores and distributes images.",
+    "Build/version/sign an image once, instantiate it many times and promote the same digest across environments.",
+    "Editing a running container does not update the image or make the next replica match it.",
+    """docker build -t registry.example/payments:1.4.0 .
+docker push registry.example/payments:1.4.0
+docker create --name payments-1 registry.example/payments:1.4.0
+docker start payments-1""",
+    "Interview answer: image is the blueprint, container is an instance, registry is the distribution/authority service.",
+)
+add(
+    "docker", "Docker Mental Model", "Docker engine, daemon, client and containerd",
+    "The client sends requests to a daemon; the daemon manages images/networks/volumes and delegates runtime operations to containerd/runc-compatible runtimes.",
+    "Inspect daemon health, storage, context and runtime when image/run behavior differs by machine.",
+    "Granting access to the Docker socket is effectively high host privilege.",
+    """docker version
+docker info
+docker context ls
+docker container inspect payments-1""",
+    "Interview answer: identify which layer failed: client/context, daemon, content store, containerd/runtime or application.",
+)
+add(
+    "docker", "Docker CLI", "Essential Docker commands",
+    "Docker CLI commands create, inspect, run, log, copy, stop, remove and publish container state.",
+    "Use short-lived reproducible commands and label/name resources for diagnosis.",
+    "Running rm/prune commands without inspecting filters can delete active developer/test resources.",
+    """docker pull eclipse-temurin:21-jre
+docker run -d --name api -p 8080:8080 api:1.0
+docker ps
+docker logs --tail=200 api
+docker exec -it api sh
+docker stop api
+docker rm api""",
+    "Interview answer: know the image/container lifecycle and always inspect before broad cleanup.",
+)
+add(
+    "docker", "Images", "Docker image layers, union filesystem and copy-on-write",
+    "Each Dockerfile instruction can add an immutable layer; a container's writable state is a thin top layer.",
+    "Order stable layers first, remove temporary files in the same layer and persist important data outside the writable layer.",
+    "Writing databases or logs only into the container writable layer loses data when the container is replaced.",
+    """docker inspect api:1.0
+docker history api:1.0
+docker diff payments-1""",
+    "Interview answer: image layers are content-addressed inputs; container writes are ephemeral copy-on-write state.",
+)
+add(
+    "docker", "Dockerfile", "FROM, RUN, COPY, WORKDIR, ENV, CMD and ENTRYPOINT",
+    "Dockerfile instructions define base, filesystem, process environment, build commands and default startup.",
+    "Use ENTRYPOINT for the fixed executable and CMD for overridable defaults; keep ENV non-secret.",
+    "Confusing shell/exec forms can break signal handling and shutdown.",
+    """FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY target/app.jar app.jar
+ENV JAVA_OPTS=""
+ENTRYPOINT ["java"]
+CMD ["-jar","app.jar"]""",
+    "Interview answer: ENTRYPOINT fixes the process; CMD supplies default arguments and can be overridden.",
+)
+add(
+    "docker", "Dockerfile", "Caching and deterministic dependency installation",
+    "Docker layer cache depends on instruction and context inputs; deterministic installs need locked manifests and checksums.",
+    "Copy lock/manifests first, install, then copy changing source.",
+    "A changing source context before package install invalidates and rebuilds expensive dependency layers.",
+    """COPY pom.xml .
+COPY .mvn .mvn
+RUN ./mvnw -B dependency:go-offline
+COPY src src
+RUN ./mvnw -B package""",
+    "Interview answer: place stable dependency inputs before source and use locks/checksums.",
+)
+add(
+    "docker", "Runtime", "Ports and localhost boundaries",
+    "EXPOSE documents a container port; -p publishes a host port and container processes access dependencies by Compose/container network names.",
+    "Bind only required interfaces and ports, use an internal network for service-to-service calls and a proxy/gateway for external traffic.",
+    "localhost inside one container refers to itself, not the host or another container.",
+    """docker run -p 127.0.0.1:8080:8080 api:1.0
+# Inside another container, call http://api:8080, not localhost:8080""",
+    "Interview answer: EXPOSE is metadata; port publishing creates the host mapping.",
+)
+add(
+    "docker", "Networking", "Bridge, host, none and user-defined networks",
+    "Docker network drivers connect containers with name resolution, isolation and host/port behavior.",
+    "Use a user-defined bridge for multi-container local environments and DNS names; host mode is OS-specific and less isolated.",
+    "Default bridge name discovery and host networking differ from modern isolated project networks.",
+    """docker network create app-net
+docker run -d --network app-net --name db postgres:16
+docker run -d --network app-net --name api -e DB_HOST=db api:1.0""",
+    "Interview answer: user-defined networks provide project-local isolation and container-name DNS.",
+)
+add(
+    "docker", "Storage", "Volumes, bind mounts and ephemeral writable layers",
+    "Volumes are managed persistent stores; bind mounts link host paths; container writable layers are disposable.",
+    "Use named volumes for local state, external storage for production and read-only mounts for config where appropriate.",
+    "Storing databases in the container layer loses data on replacement.",
+    """docker volume create postgres-data
+docker run -d -v postgres-data:/var/lib/postgresql/data postgres:16
+docker run --mount type=bind,src=./config,dst=/config,readonly api:1.0""",
+    "Interview answer: choose persistence from data lifecycle; bind mounts share host state, volumes are Docker-managed.",
+)
+add(
+    "docker", "Configuration", "Environment variables, files and runtime secrets",
+    "Environment and files configure containers; secret injection must avoid build args and committed values.",
+    "Inject secret references at runtime, keep image config generic and redact logs/inspect output.",
+    "docker inspect and process environment can reveal values supplied directly as container environment.",
+    """docker run -e APP_ENV=prod \
+  --mount type=bind,src=/secure/runtime/db-password,dst=/run/secrets/db_password,readonly \
+  api:1.0""",
+    "Interview answer: images should not contain secrets; runtime mounts/managers reduce image and registry exposure.",
+)
+add(
+    "docker", "Health and Signals", "HEALTHCHECK, stop signals and graceful shutdown",
+    "Health checks report container liveness and application shutdown must respond correctly to SIGTERM.",
+    "Use exec-form entrypoint, handle SIGTERM, configure stop grace and validate drain before exit.",
+    "A shell wrapper can fail to forward signals; forced stop may drop requests or corrupt work.",
+    """HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/ready || exit 1
+STOPSIGNAL SIGTERM""",
+    "Interview answer: orchestrators need health plus graceful termination to replace containers safely.",
+)
+add(
+    "docker", "Security", "Non-root image and Linux capabilities",
+    "Containers inherit kernel security controls and should run with minimum UID/filesystem/capability permissions.",
+    "Create a runtime user, read-only root filesystem where possible and drop default capabilities.",
+    "Running as root inside a container increases impact if a container escape or mounted host path is abused.",
+    """RUN addgroup -S app && adduser -S app -G app
+USER app
+# runtime can also drop:
+--cap-drop ALL --security-opt no-new-privileges""",
+    "Interview answer: least privilege combines non-root user, capability drop, filesystem and seccomp/AppArmor policy.",
+)
+add(
+    "docker", "Security", "Rootless Docker and Docker socket risk",
+    "Rootless mode runs daemon/container components without root; Docker socket access can still grant high authority in daemonful setups.",
+    "Prefer scoped build systems/remote rootless builders and never expose the socket to untrusted workloads.",
+    "Mounting /var/run/docker.sock into an application container is effectively host/container platform control.",
+    """# Avoid:
+-v /var/run/docker.sock:/var/run/docker.sock
+# Prefer a managed CI builder or rootless BuildKit environment.""",
+    "Interview answer: Docker socket access is an authorization boundary, not a convenience mount.",
+)
+add(
+    "docker", "Build and Publish", "Multi-architecture images and manifests",
+    "One image tag can reference a manifest list selecting architecture-specific images for amd64, arm64 and other platforms.",
+    "Build/test each platform and publish one multi-arch manifest from verified digests.",
+    "A single amd64-only image fails or emulates slowly on an arm64 cluster.",
+    """docker buildx build --platform linux/amd64,linux/arm64 \
+  -t registry.example/api:1.4.0 --push .
+docker buildx imagetools inspect registry.example/api:1.4.0""",
+    "Interview answer: multi-arch publishing provides one tag over platform-specific verified images.",
+)
+add(
+    "docker", "Compose", "Multi-application local integration",
+    "Compose models multiple services, networks, volumes, health and dependencies for a repeatable local integration environment.",
+    "Use separate API, worker, database, broker and observability services with health-gated startup and stable project naming.",
+    "depends_on without health conditions controls only startup order, not application readiness.",
+    """services:
+  api: {build: ./api, ports: ["8080:8080"], depends_on: [db]}
+  worker: {build: ./worker}
+  db: {image: postgres:16, volumes: [db:/var/lib/postgresql/data]}
+volumes: {db: {}}""",
+    "Interview answer: Compose answers local multi-service topology; cloud/Kubernetes answers production orchestration.",
+)
+add(
+    "docker", "Cloud Registries", "Docker to ECR, ACR and Artifact Registry",
+    "Cloud registries combine OCI image storage with cloud IAM, scanning and lifecycle policy.",
+    "Authenticate using short-lived identity, push one digest and grant deploy runtimes pull-only access.",
+    "Using a personal registry credential in every CI job increases token leakage and rotation risk.",
+    """# AWS
+aws ecr get-login-password | docker login --username AWS --password-stdin "$ECR"
+# Azure
+az acr login --name "$ACR_NAME"
+# GCP
+gcloud auth configure-docker "$REGION-docker.pkg.dev""" ,
+    "Interview answer: registry authentication is a separate CI trust boundary from application deployment.",
+)
+add(
+    "docker", "Production Readiness", "Container resource limits, logs and restart policy",
+    "Production containers need bounded CPU/memory, stdout logs, health and an orchestrator-managed restart policy.",
+    "Tune from real measurement and centralize structured logs; avoid ad-hoc Docker daemon restart loops for Kubernetes workloads.",
+    "No limits or uncontrolled verbose logs can exhaust nodes/disks.",
+    """docker run --memory=1g --cpus=1 \
+  --restart=on-failure:3 \
+  --log-driver=json-file \
+  --log-opt max-size=20m --log-opt max-file=3 api:1.0""",
+    "Interview answer: Docker runtime controls are basic; Kubernetes/workload platform should own them at scale.",
+)
+
+
+add(
+    "kubernetes", "Why Kubernetes", "Why Kubernetes exists",
+    "Kubernetes coordinates desired state for containerized workloads across machines, including scheduling, healing, scaling, service discovery and rollout.",
+    "Use it when multiple services, nodes, environments and availability policies justify an orchestration control plane.",
+    "Kubernetes adds control-plane, security, networking and upgrade complexity; a single container does not automatically need it.",
+    """desired: Deployment replicas=3
+controller sees one Pod unavailable
+scheduler places replacement
+Service sends traffic only to Ready Pods""",
+    "Interview answer: Kubernetes is a declarative distributed-systems control plane for container workloads.",
+    level="fundamentals",
+)
+add(
+    "kubernetes", "Architecture", "Control plane and worker node responsibilities",
+    "The control plane stores desired state and makes decisions; worker nodes run kubelet/container runtime and network proxy/data-plane components.",
+    "Diagnose API, scheduling, controller, kubelet, runtime and networking failures as distinct layers.",
+    "Calling every Kubernetes failure an application problem delays root-cause isolation.",
+    """control plane: API server, etcd, scheduler, controllers
+worker: kubelet, container runtime, kube-proxy/CNI, Pods""",
+    "Interview answer: API server is the control-plane entry point; scheduler chooses; kubelet realizes Pod placement.",
+)
+add(
+    "kubernetes", "Architecture", "Desired state and reconciliation",
+    "Controllers repeatedly compare current objects with declared desired state and take corrective action.",
+    "Use versioned declarative manifests/Git as desired state and inspect controller events when reality diverges.",
+    "Manual edits to managed fields create drift and may be immediately reconciled away.",
+    """kubectl apply -f deployment.yaml
+controller observes replicas 2 != desired 3
+controller creates one Pod
+status converges""",
+    "Interview answer: reconciliation is continuous correction toward desired state, not a one-time apply.",
+)
+add(
+    "kubernetes", "Core Objects", "Pod design and lifecycle",
+    "A Pod is the smallest deployable unit and can contain tightly coupled containers sharing network and volumes.",
+    "Prefer one main container; use sidecar/init containers for a deliberate shared lifecycle such as proxy, certificate or one-time setup.",
+    "Putting unrelated services in one Pod couples scaling, failure and deployment unnecessarily.",
+    """initContainers: [migrate]
+containers:
+- name: api
+- name: telemetry-proxy""",
+    "Interview answer: Pods share localhost/network/storage and are scheduled/scaled as one unit.",
+)
+add(
+    "kubernetes", "Core Workloads", "Deployment and ReplicaSet",
+    "Deployment manages stateless Pod revisions through ReplicaSets and rolling update strategy.",
+    "Use immutable image digests, readiness gates and deployment rollback history.",
+    "Scaling a Deployment does not make a stateful application safe if identity/storage semantics are ignored.",
+    """kubectl set image deployment/payments api="$IMAGE@$DIGEST"
+kubectl rollout status deployment/payments
+kubectl rollout undo deployment/payments""",
+    "Interview answer: Deployment is the stable stateless rollout abstraction over ReplicaSets and Pods.",
+)
+add(
+    "kubernetes", "Core Workloads", "StatefulSet, DaemonSet, Job and CronJob",
+    "Different workload controllers model stable identity/storage, one Pod per node, finite work and scheduled work.",
+    "Choose by lifecycle: StatefulSet for ordered/stateful identity, DaemonSet per node, Job to completion, CronJob recurring batch.",
+    "Using Deployment for databases or DaemonSet for one global worker can violate identity/scheduling assumptions.",
+    """StatefulSet: database replicas
+DaemonSet: log/agent on each node
+Job: one-time migration
+CronJob: scheduled cleanup""",
+    "Interview answer: select the controller from required identity, placement and lifecycle.",
+)
+add(
+    "kubernetes", "Networking", "Service types and stable discovery",
+    "ClusterIP, NodePort, LoadBalancer and headless services expose Pods under stable network identities.",
+    "Use ClusterIP for internal services and L7 ingress/gateway for controlled external routing.",
+    "Direct Pod IPs are ephemeral and should not be treated as stable endpoints.",
+    """kubectl get svc
+api endpoints:
+  ClusterIP -> ready Pod selectors
+headless: publish Pod DNS records for StatefulSet""",
+    "Interview answer: Service gives stable virtual DNS/IP routing to changing Pod endpoints.",
+)
+add(
+    "kubernetes", "Networking", "Ingress versus Gateway API",
+    "Ingress is the common L7 routing resource; Gateway API models gateway infrastructure, listeners, routes and roles with more expressive boundaries.",
+    "Use the cluster's supported API/controller and explicit ownership for TLS, host/path and backend policy.",
+    "An Ingress/Gateway manifest is inert unless the selected controller supports and observes it.",
+    """Gateway -> Listener tls://api.example.com:443
+HTTPRoute -> payments Service, weight 10/90 for revisions""",
+    "Interview answer: Gateway API separates infrastructure/operator roles from application route configuration.",
+)
+add(
+    "kubernetes", "Configuration", "ConfigMap and Secret",
+    "ConfigMap stores non-secret configuration; Secret stores base64-encoded sensitive values with API/RBAC controls.",
+    "Mount or inject selected keys and use external secret operators/managers for rotation/audit when needed.",
+    "Base64 is not encryption, and changing a Secret may not reload already-copied environment variables.",
+    """envFrom: configMapRef
+secretKeyRef: name/key
+prefer projected/mounted secret with rotation-aware application behavior""",
+    "Interview answer: separate config from secrets, limit object access and plan reload/rotation.",
+)
+add(
+    "kubernetes", "Configuration", "Downward API and application identity",
+    "Downward API exposes Pod metadata; projected service account tokens and workload identity connect Pods to external/cloud IAM.",
+    "Inject Pod name, namespace, labels and service account audience/token only where the application needs them.",
+    "Putting long-lived cloud keys in Secret objects loses short-lived identity and automated rotation benefits.",
+    """fieldRef: metadata.name
+projected:
+  serviceAccountToken:
+    audience: cloud-api
+    expirationSeconds: 3600""",
+    "Interview answer: application identity should use workload/service-account tokens rather than static shared keys.",
+)
+add(
+    "kubernetes", "Health", "Startup, readiness and liveness",
+    "Startup controls the initial period, readiness controls traffic admission and liveness controls restart.",
+    "Design endpoint semantics and timeouts from real service behavior and dependency failure modes.",
+    "Tying readiness to every optional dependency can remove healthy capacity during a partial outage.",
+    """startupProbe: /live
+readinessProbe: /ready
+livenessProbe: /live
+timeoutSeconds, failureThreshold, periodSeconds""",
+    "Interview answer: liveness asks if restart helps; readiness asks if traffic should arrive; startup asks if initialization needs protection.",
+)
+add(
+    "kubernetes", "Resources", "Requests, limits and Quality of Service",
+    "Requests drive scheduling/HPA, limits cap resource use and together influence Kubernetes QoS classes.",
+    "Measure real usage, set sensible headroom and avoid CPU/memory limits that throttle or terminate critical paths.",
+    "No requests and high limits create unpredictable placement; low limits can OOM/throttle under normal bursts.",
+    """requests:
+  cpu: 250m
+  memory: 512Mi
+limits:
+  cpu: '1'
+  memory: 1Gi""",
+    "Interview answer: requests are scheduling/rightsizing signals; limits are enforcement ceilings.",
+)
+add(
+    "kubernetes", "Scaling", "HPA, VPA and cluster autoscaling",
+    "HPA scales Pods from metrics, VPA recommends/adjusts resource requests and cluster autoscaler adjusts node capacity.",
+    "Choose safe scaling signals, warm-up, max replicas and node provisioning constraints.",
+    "CPU HPA is not enough for queue depth, latency or external dependency bottlenecks.",
+    """HPA: min 2, max 20, CPU 70%, queue_depth custom metric
+cluster autoscaler adds node when unschedulable""",
+    "Interview answer: workload scaling and node scaling cooperate but react to different bottlenecks.",
+)
+add(
+    "kubernetes", "Availability", "PDB, topology spread and disruption",
+    "PDB limits voluntary disruption while affinity/topology spread distribute replicas across failure domains.",
+    "Spread service replicas, keep minimum availability and test node drain/upgrade behavior.",
+    "All replicas can still land on one node/zone despite multiple replicas.",
+    """topologySpreadConstraints:
+- maxSkew: 1
+  topologyKey: topology.kubernetes.io/zone
+podDisruptionBudget minAvailable: 2""",
+    "Interview answer: replicas, placement and PDB must work together to preserve availability during failure/maintenance.",
+)
+add(
+    "kubernetes", "Storage", "PV, PVC, StorageClass and stateful data",
+    "Pods claim durable storage through PVCs bound by StorageClass/provider drivers.",
+    "Select access mode, performance, zone/topology, expansion, backup and reclaim policy deliberately.",
+    "Deleting a PVC or namespace can remove data according to reclaim policy; backups are separate from PVC durability.",
+    """kind: PersistentVolumeClaim
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: fast
+  resources: {requests: {storage: 50Gi}}""",
+    "Interview answer: PVC abstracts storage demand; StorageClass chooses provisioner and policy.",
+)
+add(
+    "kubernetes", "Scheduling", "Node selectors, taints, tolerations and affinity",
+    "Schedulers filter and score nodes using labels, taints, resources and affinity constraints.",
+    "Reserve GPU/special nodes, protect system workloads and spread application replicas.",
+    "A missing toleration or conflicting affinity can leave Pods pending with no obvious application error.",
+    """nodeSelector:
+  accelerator: nvidia
+tolerations:
+- key: workload
+  operator: Equal
+  value: gpu
+  effect: NoSchedule""",
+    "Interview answer: taints repel; tolerations permit; labels/selectors/affinity guide placement.",
+)
+add(
+    "kubernetes", "Security", "RBAC, service accounts and Pod security",
+    "RBAC controls Kubernetes API permissions; Pod security restricts unsafe container/runtime settings.",
+    "Give each workload a service account and require least privilege, non-root, restricted capabilities and approved volumes.",
+    "A Pod with hostPath, privileged mode or host network bypasses many isolation expectations.",
+    """securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities: {drop: ["ALL"]}""",
+    "Interview answer: identity and workload runtime policy are different layers and should both be enforced.",
+)
+add(
+    "kubernetes", "Security", "NetworkPolicy and service mesh policy",
+    "NetworkPolicy filters Pod ingress/egress when a supporting CNI enforces it; service mesh adds L7/mTLS/traffic policy.",
+    "Default-deny where practical, allow DNS and exact service dependencies, and add mTLS/identity where required.",
+    "NetworkPolicy without an enforcing CNI is ineffective; service mesh adds complexity and operational cost.",
+    """ingress:
+- from: [{podSelector: {matchLabels: {app: api}}}]
+  ports: [{port: 5432, protocol: TCP}]""",
+    "Interview answer: NetworkPolicy is L3/L4 Pod networking; mesh policy can add identity, mTLS and L7 controls.",
+)
+add(
+    "kubernetes", "Configuration Delivery", "Helm and release history",
+    "Helm packages templated manifests and tracks chart release revisions.",
+    "Lint/render/diff values, pin chart versions, test upgrades and use atomic rollback where supported.",
+    "A chart upgrade can change RBAC, CRDs, hooks and schema outside the visible Deployment diff.",
+    """helm lint chart
+helm template app chart -f values-prod.yaml
+helm upgrade --install app chart -f values-prod.yaml --atomic
+helm history app""",
+    "Interview answer: Helm release state includes chart, values, rendered resources and upgrade/rollback history.",
+)
+add(
+    "kubernetes", "Configuration Delivery", "Kustomize and manifest overlays",
+    "Kustomize composes base YAML with patches, images and config generation without embedding a templating language.",
+    "Render and diff the exact overlay per environment and keep base resources reusable.",
+    "Multiple overlapping patches can obscure final resource fields and owner intent.",
+    """kubectl kustomize deploy/overlays/prod
+kubectl diff -k deploy/overlays/prod
+kustomize edit set image api=registry/api@sha256:abc123""",
+    "Interview answer: Kustomize is patch/overlay based; the rendered final manifest is what must be reviewed.",
+)
+add(
+    "kubernetes", "Observability", "Events, metrics, logs and traces",
+    "Kubernetes exposes state/events, while metrics/logs/traces explain workloads and their dependencies.",
+    "Correlate namespace/workload/Pod/revision with service SLO and release ID; avoid high-cardinality labels from secrets/user IDs.",
+    "Green Pod status can coexist with API 5xx, dependency outage or bad business result.",
+    """kubectl describe pod
+kubectl events
+kubectl top pod
+trace labels: release, cluster, namespace, workload, revision""",
+    "Interview answer: platform health, application health and business/SLO health are separate verification layers.",
+)
+add(
+    "kubernetes", "Operations", "Rollout, rollback and revision history",
+    "Kubernetes rollouts update Pods according to strategy while retaining Deployment revision state.",
+    "Use rollout status, history, health/SLO gates and reversible config; test rollback commands.",
+    "Undoing one Deployment does not reverse external migration, config or another microservice release.",
+    """kubectl rollout status deployment/api
+kubectl rollout history deployment/api
+kubectl rollout undo deployment/api --to-revision=12""",
+    "Interview answer: Kubernetes rollback restores workload desired state, not unrelated external/data changes.",
+)
+add(
+    "kubernetes", "GitOps", "Argo CD and Flux reconciliation",
+    "GitOps controllers continuously sync approved desired state and report divergence/health.",
+    "Publish image digest separately from config update, review config PR and gate production sync.",
+    "Auto-sync without policies can immediately reconcile an unauthorized or broken desired-state commit.",
+    """argocd app diff payments
+argocd app sync payments --prune
+flux reconcile kustomization payments-prod""",
+    "Interview answer: GitOps improves drift control and audit but inherits repository and controller security risks.",
+)
+add(
     "java-cloud", "End-to-End Java Automation", "Java microservice from commit to container",
     "A Java microservice release connects wrapper/build, tests, SBOM, Docker image and registry digest.",
     "Use one clean pipeline to compile, test, package, scan and publish the exact container under review.",
@@ -1682,6 +2144,199 @@ production approval: canary -> SLO -> expand -> evidence
 rollback: previous digest + compatible DB/config""",
     "Interview answer: end-to-end automation includes verification and recovery, not only build and deploy commands.",
     level="advanced",
+)
+
+
+add(
+    "integration-labs", "Lab 01 - Single Java Service", "Lab: run a Spring Boot JAR in Docker",
+    "Package a Java service, create a minimal multi-stage image, run it, verify health and inspect lifecycle behavior.",
+    "Build from a clean checkout, pin JDK base, publish a test image and execute a real HTTP readiness check.",
+    "A container is not proven by successful docker build; verify the running endpoint and shutdown.",
+    """./mvnw -B clean verify
+docker build -t payments:lab .
+docker run -d --rm --name payments -p 8080:8080 payments:lab
+curl -f http://127.0.0.1:8080/actuator/health/readiness
+docker stop payments""",
+    "Interview angle: explain JAR -> image -> process -> port -> health chain and what changed at each layer.",
+    commands=("./mvnw -B clean verify", "docker build -t payments:lab .", "docker run -p 8080:8080 payments:lab"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 02 - Multiple Services", "Lab: Java API, Python worker and database with Compose",
+    "Run a Java API, Python worker and database with isolated networks, health checks and persistent data.",
+    "Define service DNS names and secrets, wait for database readiness and test a transaction through both services.",
+    "depends_on alone does not prove database readiness or application compatibility.",
+    """docker compose up --build -d
+docker compose ps
+curl -f http://127.0.0.1:8080/orders
+docker compose logs --tail=200 api worker
+docker compose down""",
+    "Interview angle: explain the topology, health ordering, internal DNS and persistent volume.",
+    commands=("docker compose up --build -d", "docker compose logs --tail=200 api worker"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 03 - Registry", "Lab: tag, scan, sign and promote by digest",
+    "Publish an application image to a cloud/local registry and move the exact digest through evidence and deployment.",
+    "Generate SBOM, scan, sign and record source/pipeline/image digest before promotion.",
+    "Promoting a mutable latest tag is not the same as approving an artifact.",
+    """docker tag payments:lab "$REGISTRY/payments:$VERSION"
+docker push "$REGISTRY/payments:$VERSION"
+DIGEST=$(crane digest "$REGISTRY/payments:$VERSION")
+syft "$REGISTRY/payments@$DIGEST"
+trivy image --severity HIGH,CRITICAL "$REGISTRY/payments@$DIGEST"
+cosign sign "$REGISTRY/payments@$DIGEST""" ,
+    "Interview angle: distinguish tag, digest, scan result, signature and promotion record.",
+    commands=("docker push \"$REGISTRY/payments:$VERSION\"", "crane digest \"$REGISTRY/payments:$VERSION\""),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 04 - Local Kubernetes", "Lab: deploy Java and Python services to local Kubernetes",
+    "Apply Deployments, Services, ConfigMap and Secret to local Kubernetes and verify readiness/traffic.",
+    "Use kind/minikube/k3d, load/tag local images and keep manifests cloud-compatible.",
+    "Kubernetes does not automatically know a locally built image unless the cluster can pull or load it.",
+    """kind create cluster --name academy
+kind load docker-image payments:lab --name academy
+kubectl apply -k deploy/overlays/local
+kubectl get pods,svc
+kubectl port-forward svc/payments 8080:80""",
+    "Interview angle: explain scheduler/image pull, Service selection, readiness and local port forwarding.",
+    commands=("kubectl apply -k deploy/overlays/local", "kubectl port-forward svc/payments 8080:80"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 05 - Kubernetes Health", "Lab: prove startup, readiness and liveness behavior",
+    "Exercise each probe through controlled slow startup, dependency outage and stuck-process simulation.",
+    "Keep liveness narrower than readiness and verify restart/traffic behavior with events and endpoints.",
+    "A failing readiness probe should remove traffic, while unrelated transients must not endlessly restart the Pod.",
+    """kubectl get endpoints payments
+kubectl patch configmap scenario --type merge -p '{"data":{"dependency":"down"}}'
+kubectl get pods -w
+kubectl describe pod -l app=payments""",
+    "Interview angle: describe when the cluster restarts, when it removes traffic and what stays running.",
+    commands=("kubectl get endpoints payments", "kubectl get pods -w"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 06 - Java Replication", "Lab: scale Java replicas and observe state/session issues",
+    "Scale a Java stateless service from one to three replicas, then identify any in-memory state assumptions.",
+    "Externalize session/state, test load balancing and ensure requests remain correct across replicas.",
+    "In-memory sessions, singleton local counters or background leaders can break when multiple Pods exist.",
+    """kubectl scale deployment payments --replicas=3
+kubectl get pods -o wide
+for i in {1..10}; do curl -s http://payments.local/session; done
+kubectl logs -l app=payments --prefix=true""",
+    "Interview angle: explain which Java state can stay local and what must move to shared/replicated storage.",
+    commands=("kubectl scale deployment payments --replicas=3", "kubectl logs -l app=payments --prefix=true"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 07 - Secrets and Identity", "Lab: replace secret environment values with workload identity",
+    "Deploy a service using a managed secret reference and workload identity instead of a shared static token.",
+    "Grant the Pod identity only the target secret/API permissions and prove denial for unrelated resources.",
+    "A secret in a Kubernetes YAML file, CI log or image history is not safely managed.",
+    """kubectl apply -f service-account.yaml
+kubectl apply -f external-secret.yaml
+kubectl describe pod -l app=payments
+kubectl logs -l app=payments | grep -v 'secret value'""",
+    "Interview angle: distinguish application secret storage, Kubernetes RBAC and cloud IAM/workload identity.",
+    commands=("kubectl auth can-i get secrets --as=system:serviceaccount:payments:payments", "kubectl get externalsecret"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 08 - Database Migration", "Lab: rolling Java Pods with expand-contract migration",
+    "Run a new column migration, deploy mixed old/new compatible code, backfill, verify and clean up in a later release.",
+    "Use a one-time migration Job and monitor schema/application compatibility through every rollout step.",
+    "Running a destructive migration in every replica can race and fail rolling compatibility.",
+    """kubectl apply -f migration-job.yaml
+kubectl wait --for=condition=complete job/payments-db-migrate
+kubectl apply -k deploy/overlays/prod
+kubectl rollout status deploy/payments""",
+    "Interview angle: explain which actions are one-time, backward-compatible and safe to contract later.",
+    commands=("kubectl wait --for=condition=complete job/payments-db-migrate", "kubectl rollout status deploy/payments"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 09 - AWS", "Lab: Java image to AWS ECR, ECS or EKS",
+    "Build the same Java image, publish to ECR and choose ECS or EKS as the runtime integration.",
+    "Use OIDC for pipeline identity, task role/Pod Identity for application access and CloudWatch alarms for rollout.",
+    "A generic AWS administrator role is not needed to publish and deploy one service.",
+    """CI: OIDC -> ECR push digest
+ECS: register task definition + update service
+or
+EKS: update GitOps manifest + Argo sync
+Verify CloudWatch alarm and application health""",
+    "Interview angle: separate build identity, ECR pull/push identity, ECS/EKS deploy identity and runtime task/Pod identity.",
+    commands=("aws ecr describe-images --repository-name payments", "kubectl rollout status deployment/payments"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 10 - Azure", "Lab: Java image to ACR and AKS/Container Apps",
+    "Build the Java image, publish to ACR and deploy by digest to AKS or Container Apps revision.",
+    "Use workload federation for CI, managed identity for runtime and Azure Monitor release correlation.",
+    "A broad subscription contributor service connection cannot be justified for a single app release.",
+    """az acr build --image payments:$VERSION
+AKS: Helm/Kustomize digest rollout
+or Container Apps: create revision with traffic split
+Verify Azure Monitor SLO and logs""",
+    "Interview angle: compare AKS desired-state/GitOps with Container Apps managed revision traffic.",
+    commands=("az acr repository show-tags --name \"$ACR\" --repository payments", "az containerapp revision list --name payments"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 11 - Google Cloud", "Lab: Java image to Artifact Registry and GKE/Cloud Run",
+    "Publish to Artifact Registry and deploy either a GKE workload or Cloud Run revision with progressive traffic.",
+    "Use Workload Identity Federation for CI and managed workload identity for runtime access.",
+    "GKE, Cloud Run and Artifact Registry have distinct roles/IAM even when one pipeline coordinates them.",
+    """gcloud builds submit --tag "$IMAGE:$VERSION"
+GKE: Cloud Deploy/GitOps digest update
+or Cloud Run: no-traffic revision -> canary traffic
+Verify Cloud Monitoring release labels""",
+    "Interview angle: choose GKE for Kubernetes control or Cloud Run for managed revision/traffic simplicity.",
+    commands=("gcloud artifacts docker images list \"$IMAGE_REPO\"", "gcloud run services describe payments"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 12 - GitOps", "Lab: Git config repository drives Kubernetes production",
+    "Use an application CI repo to publish immutable artifacts and a config repo to control desired production state.",
+    "Update the image digest in a PR, run diff/policy, merge, let Argo/Flux reconcile and verify health.",
+    "Direct kubectl apply by CI and GitOps reconciliation of the same objects creates conflicting controllers.",
+    """CI publishes registry/payments@sha256:...
+config PR changes image digest
+policy + review
+Argo/Flux sync
+verify rollout/SLO and rollback by reverting config commit""",
+    "Interview angle: explain source of truth, sync direction, drift response and how rollback happens.",
+    commands=("argocd app diff payments", "argocd app sync payments", "flux get kustomizations"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 13 - Troubleshooting", "Lab: diagnose ImagePullBackOff, CrashLoop and Pending Pods",
+    "Reproduce common Kubernetes failures and trace event, image, secret, resource and application layers.",
+    "Inspect image pull errors, RBAC/secret, command exit, probe, request limits and scheduler constraints before guessing.",
+    "Deleting/restarting a Pod repeatedly without reading events often hides the root cause.",
+    """kubectl get pods
+kubectl describe pod <pod>
+kubectl logs <pod> --previous
+kubectl get events --sort-by=.lastTimestamp
+kubectl describe node <node>""",
+    "Interview angle: categorize Pending, ImagePullBackOff, CrashLoopBackOff and NotReady by responsible layer.",
+    commands=("kubectl get pods -A", "kubectl describe pod <pod>", "kubectl logs <pod> --previous"),
+    level="hands-on lab",
+)
+add(
+    "integration-labs", "Lab 14 - Incident and Rollback", "Lab: canary failure and safe rollback",
+    "Introduce a controlled Java microservice regression, observe SLO failure and reverse the release safely.",
+    "Keep previous image/config ready, define thresholds and verify data/config compatibility before rollback.",
+    "Rolling back a container cannot undo an irreversible schema or external side effect.",
+    """deploy 10% canary digest
+observe 5xx/latency/business metric
+abort traffic -> restore previous digest/config
+verify SLO
+preserve evidence for review""",
+    "Interview angle: distinguish detection, containment, rollback, verification and later root-cause remediation.",
+    commands=("kubectl rollout undo deployment/payments", "argocd app rollback payments <history-id>"),
+    level="hands-on lab",
 )
 
 

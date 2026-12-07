@@ -34,6 +34,9 @@ class CicdAcademyTests(unittest.TestCase):
             "gcp",
             "delivery",
             "containers",
+            "docker",
+            "kubernetes",
+            "integration-labs",
             "java-cloud",
             "interview",
         }
@@ -46,6 +49,9 @@ class CicdAcademyTests(unittest.TestCase):
         self.assertGreaterEqual(len(self.catalog.topics("interview")), 30)
         self.assertGreaterEqual(len(self.catalog.topics("containers")), 15)
         self.assertGreaterEqual(len(self.catalog.topics("java-cloud")), 10)
+        self.assertGreaterEqual(len(self.catalog.topics("docker")), 15)
+        self.assertGreaterEqual(len(self.catalog.topics("kubernetes")), 20)
+        self.assertGreaterEqual(len(self.catalog.topics("integration-labs")), 12)
 
     def test_every_topic_has_learning_interview_and_command_content(self) -> None:
         for topic in self.catalog.all_topics:
@@ -57,7 +63,10 @@ class CicdAcademyTests(unittest.TestCase):
                 self.assertTrue(topic.interview)
                 self.assertTrue(topic.source.startswith("https://"))
                 if topic.track != "interview":
-                    self.assertIn("Interview answer:", topic.interview)
+                    self.assertTrue(
+                        "Interview answer:" in topic.interview
+                        or "Interview angle:" in topic.interview
+                    )
 
     def test_interview_topics_are_questions_and_answers(self) -> None:
         for topic in self.catalog.topics("interview"):
