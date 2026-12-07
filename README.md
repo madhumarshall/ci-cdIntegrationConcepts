@@ -68,6 +68,11 @@ Ubuntu/WSL:
 
 ```bash
 python3 /mnt/c/Agents/cicd/runManually.py
+cd /mnt/c/Agents/cicd
+./runManually.py
+./runManuallyUi.sh
+# If a copied filesystem lost executable bits:
+bash ./runManuallyUi.sh
 ```
 
 Choose a track, group and topic. A complete formatted lesson opens immediately,
