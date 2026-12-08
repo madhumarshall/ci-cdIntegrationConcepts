@@ -192,3 +192,18 @@ python -m unittest discover -s C:\Agents\cicd\tests -v
 ```
 
 No third-party Python dependency is required.
+
+## Latest Updates capability
+
+Choose **Latest Updates** in the terminal menu or browser, or run `python runManually.py --latest`. The no-third-party checker visits a bounded list of official HTTPS sources, stores checked-at/fingerprint results in ignored `.data/latest-updates.json`, and labels each result **ONLINE** or **FALLBACK**. It also explains why the source matters and the next learning step. Use `--latest-cache` for cached/bundled metadata with no network access.
+
+Official URLs checked:
+
+- https://docs.github.com/en/actions
+- https://docs.docker.com/engine/release-notes/
+- https://kubernetes.io/releases/
+- https://learn.microsoft.com/azure/devops/release-notes/
+- https://docs.aws.amazon.com/codepipeline/latest/userguide/welcome.html
+- https://cloud.google.com/release-notes
+
+A changed fingerprint means the official page changed; it is not a parsed release or feature claim. The app never fabricates exact versions or features and uses cached/local metadata when connectivity or TLS fails. Read the linked official page, release notes and migration guidance before changing pipeline, cluster or platform versions.

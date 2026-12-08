@@ -16,6 +16,8 @@ sys.path.insert(0, str(ROOT))
 
 from academy_tools import ProgressStore, copy_text
 from catalog import CicdCatalog, TRACKS, Topic
+from latest_updates import print_updates
+from updates import update_checker
 
 BACK = "__back__"
 NEXT = "__next__"
@@ -98,6 +100,7 @@ class CicdApp:
     def __init__(self) -> None:
         self.catalog = CicdCatalog()
         self.progress = ProgressStore(ROOT)
+        self.updates = update_checker(ROOT)
 
     def lesson(self, topic: Topic) -> None:
         heading(topic.title)
@@ -230,6 +233,9 @@ class CicdApp:
     def interview_menu(self) -> str:
         return self.track_screen("interview")
 
+    def latest_updates(self, refresh: bool = True) -> None:
+        print_updates("Latest Updates - CI/CD official documentation and release sources", self.updates.check() if refresh else self.updates.snapshot())
+
     def start(self) -> int:
         while True:
             selected = menu(
@@ -242,6 +248,7 @@ class CicdApp:
                 + [
                     ("Interview preparation - questions, answers, traps and self-review", "interview"),
                     ("Search all topics", "search"),
+                    ("Latest Updates", "latest"),
                 ],
                 back=False,
             )
@@ -250,6 +257,8 @@ class CicdApp:
             if selected == "search":
                 if self.search() == QUIT:
                     return 0
+            elif selected == "latest":
+                self.latest_updates(refresh=True)
             elif selected == "interview":
                 if self.interview_menu() == QUIT:
                     return 0
@@ -266,12 +275,17 @@ def arguments() -> argparse.ArgumentParser:
     parser.add_argument("--copy", action="store_true")
     parser.add_argument("--copy-commands", action="store_true")
     parser.add_argument("--progress", action="store_true")
+    parser.add_argument("--latest", action="store_true", help="check bounded official documentation/release URLs")
+    parser.add_argument("--latest-cache", action="store_true", help="show cached/bundled update metadata without network access")
     return parser
 
 
 def main() -> int:
     args = arguments().parse_args()
     app = CicdApp()
+    if args.latest or args.latest_cache:
+        app.latest_updates(refresh=args.latest)
+        return 0
     if args.progress:
         print(app.progress.status())
         return 0

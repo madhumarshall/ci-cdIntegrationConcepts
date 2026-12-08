@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from academy_tools import ProgressStore
 from catalog import CicdCatalog, TRACKS
+from updates import update_checker
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -20,6 +21,7 @@ class CicdServer(ThreadingHTTPServer):
         super().__init__(address, CicdHandler)
         self.catalog = CicdCatalog()
         self.progress = ProgressStore(ROOT)
+        self.updates = update_checker(ROOT)
 
 
 class CicdHandler(BaseHTTPRequestHandler):
@@ -50,6 +52,9 @@ class CicdHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/progress":
             self._json(200, self.server.progress.status())
+            return
+        if path == "/api/latest-updates":
+            self._json(200, self.server.updates.snapshot())
             return
         if path in {"/", "/index.html"}:
             self._file(STATIC / "index.html")
@@ -88,6 +93,9 @@ class CicdHandler(BaseHTTPRequestHandler):
                     200,
                     self.server.progress.mark_reviewed(track, topic_id, rating),
                 )
+            return
+        if path == "/api/latest-updates/refresh":
+            self._json(200, self.server.updates.check())
             return
         if path == "/api/quit":
             self._json(200, {"ok": True})
